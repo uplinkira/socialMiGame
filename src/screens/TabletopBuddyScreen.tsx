@@ -8,16 +8,18 @@ import { CatScreen } from '@/components/cat/CatScreen';
 import { DwellButton } from '@/components/common/DwellButton';
 import { useGesture } from '@/input/useInput';
 import { useCameraMode } from '@/input/cameraMode';
+import { voiceBus } from '@/input/voiceBus';
 import type { Gesture } from '@/input/types';
 import { useStore } from '@/state/store';
 
 type View_ = 'menu' | 'teach' | 'score' | 'host' | 'dice';
-const PHASES = ['准备', '入夜', '天亮', '讨论', '投票', '结算'];
+// generic host phases (no game-specific scripted lines, avoids 侵权风险)
+const PHASES = ['准备', '发身份', '轮流发言', '自由讨论', '投票', '结算'];
 const NARRATION: Record<string, string> = {
   准备: '各就各位，我来当主持，规则我记好了。',
-  入夜: '天黑请闭眼…（身份我严守秘密，不会泄露）',
-  天亮: '天亮了，昨晚发生的事我来宣布。',
-  讨论: '请依次发言，我计时与记录。',
+  发身份: '身份已秘密分配，我严守秘密、绝不泄露。',
+  轮流发言: '请按顺序发言，我来计时与记录。',
+  自由讨论: '自由讨论时间，我维持秩序。',
   投票: '开始投票，我统计票数。',
   结算: '本局结束，我公布结果！',
 };
@@ -50,45 +52,61 @@ export function TabletopBuddyScreen() {
 
 function Menu({ onPick }: { onPick: (v: View_) => void }) {
   return (
-    <View style={{ gap: 12, alignItems: 'center' }}>
-      <CatScreen width={220} mood="cool" />
-      <PixelText color={palette.muted} size={12} style={{ textAlign: 'center' }}>
-        三缺一补位 · 当主持/裁判 · 当计分官。规则现学现用，不内置任何游戏（规避版权）。
-      </PixelText>
-      <TBtn label="教会客咪规则" onPress={() => onPick('teach')} primary />
-      <TBtn label="当计分 / 计时官" onPress={() => onPick('score')} />
-      <TBtn label="当主持（社交推理）" onPress={() => onPick('host')} />
-      <TBtn label="投骰子（大屏）" onPress={() => onPick('dice')} />
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+      <CatScreen width={300} mood="cool" />
+      <View style={{ width: 320, gap: 12 }}>
+        <TBtn label="教会客咪规则" onPress={() => onPick('teach')} primary />
+        <TBtn label="当计分 / 计时官" onPress={() => onPick('score')} />
+        <TBtn label="当主持" onPress={() => onPick('host')} />
+        <TBtn label="投骰子（大屏）" onPress={() => onPick('dice')} />
+      </View>
     </View>
   );
 }
 
 function Teach() {
   const [text, setText] = useState('');
-  const [learned, setLearned] = useState<string[] | null>(null);
-  const learn = () => {
-    const lines = text.split(/[\n。.;；]/).map((l) => l.trim()).filter(Boolean).slice(0, 6);
-    setLearned(lines.length ? lines : ['（请多说几句规则～）']);
-  };
+  const [heard, setHeard] = useState('');
+  const [learned, setLearned] = useState<string | null>(null);
+
+  // live speech recognition while teaching the rules
+  useEffect(() => voiceBus.subscribe((t) => setHeard((h) => (h + ' ' + t).trim().slice(-280))), []);
+
+  const content = `${text} ${heard}`.trim();
+  const learn = () => setLearned(content);
+
   return (
-    <View style={{ gap: 12 }}>
-      <PixelText color={palette.cream} size={13}>用一段话把规则讲给会客咪（演示用打字代替语音）：</PixelText>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        multiline
-        placeholder="例：5 人玩，2 个卧底。每轮每人描述一个词，然后投票…"
-        placeholderTextColor={palette.muted}
-        style={{ minHeight: 90, backgroundColor: palette.panel, color: palette.cream, borderColor: palette.line, borderWidth: 2, borderRadius: 8, padding: 10, fontFamily: 'monospace' }}
-      />
-      <PixelButton label="教给会客咪" onPress={learn} />
-      {learned && (
-        <PixelPanel style={{ gap: 6 }}>
-          <PixelText bold color={palette.gold} size={13}>会客咪：我记好了这张规则卡 ✓</PixelText>
-          {learned.map((l, i) => <PixelText key={i} color={palette.cream} size={12}>· {l}</PixelText>)}
-          <PixelText color={palette.muted} size={11}>（仅做演示解析；真实版由猫格层 LLM 解析成可执行状态机）</PixelText>
+    <View style={{ flex: 1, flexDirection: 'row', gap: 16 }}>
+      {/* left: speak or type */}
+      <View style={{ flex: 1, gap: 10 }}>
+        <PixelText color={palette.cream} size={14}>对会客咪说出规则（实时识别），或在下面打字：</PixelText>
+        <PixelPanel color={palette.panel} style={{ minHeight: 70, gap: 4 }}>
+          <PixelText color={palette.muted} size={11}>实时语音</PixelText>
+          <PixelText color={palette.cream} size={14}>{heard || '（说话试试…）'}</PixelText>
         </PixelPanel>
-      )}
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          multiline
+          placeholder="也可打字：例 5 人玩，每轮每人描述一个词，然后投票…"
+          placeholderTextColor={palette.muted}
+          style={{ minHeight: 70, backgroundColor: palette.panel, color: palette.cream, borderColor: palette.line, borderWidth: 2, borderRadius: 8, padding: 10, fontFamily: 'monospace' }}
+        />
+        <DwellButton onSelect={learn} style={{ alignSelf: 'flex-start', backgroundColor: palette.gold, borderColor: palette.ink, borderWidth: 2, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 24, overflow: 'hidden' }} focusStyle={{ borderColor: palette.white }}>
+          <PixelText bold color={palette.ink} size={16}>学会了</PixelText>
+        </DwellButton>
+      </View>
+      {/* right: learned rule card (kept) */}
+      <PixelPanel color={palette.panelLight} style={{ flex: 1, gap: 8 }}>
+        {learned != null ? (
+          <>
+            <PixelText bold color={palette.gold} size={15}>咪已经大概学会规则，可以临时补位啦：</PixelText>
+            <PixelText color={palette.cream} size={13}>{learned || '（再多讲讲规则～）'}</PixelText>
+          </>
+        ) : (
+          <PixelText color={palette.muted} size={13}>讲完规则后点"学会了"，会客咪就记下这张规则卡。</PixelText>
+        )}
+      </PixelPanel>
     </View>
   );
 }

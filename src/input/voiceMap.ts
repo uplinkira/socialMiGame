@@ -16,9 +16,9 @@ const GESTURE_WORDS: [string[], Gesture][] = [
   [['右手', '举右'], 'armR'],
   [['双手', '举双', '万岁'], 'armBoth'],
   [['开心', '笑一个', '微笑'], 'happy'],
-  [['惊讶', '吃惊'], 'surprised'],
-  [['嘟嘴'], 'pout'],
-  [['生气', '愤怒'], 'angry'],
+  [['平静', '淡定'], 'calm'],
+  [['得意', '坏笑', '酷'], 'cool'],
+  [['疑惑', '皱眉', '嗯'], 'hmm'],
 ];
 
 export function useVoiceGestures() {

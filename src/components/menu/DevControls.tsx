@@ -43,10 +43,10 @@ export function DevControls({ tracks }: { tracks: MetaTrack[] }) {
 
       {tracks.includes('expression') && (
         <Row label="表情">
-          <G g="happy" label="笑" />
-          <G g="surprised" label="惊" />
-          <G g="pout" label="嘟" />
-          <G g="angry" label="怒" />
+          <G g="happy" label="开心" />
+          <G g="calm" label="平静" />
+          <G g="cool" label="得意" />
+          <G g="hmm" label="疑惑" />
         </Row>
       )}
 

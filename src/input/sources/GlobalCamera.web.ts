@@ -126,16 +126,16 @@ export function useGlobalCamera() {
         if (cats) {
           inputBus.setPresence(true);
           const s = (n: string) => cats.find((c) => c.categoryName === n)?.score ?? 0;
+          // map facial blendshapes onto the 4 LED faces
           const scores: [Gesture, number][] = [
-            ['happy', (s('mouthSmileLeft') + s('mouthSmileRight')) / 2],
-            ['surprised', s('jawOpen')],
-            ['pout', s('mouthPucker')],
-            ['angry', (s('browDownLeft') + s('browDownRight')) / 2],
+            ['happy', (s('mouthSmileLeft') + s('mouthSmileRight')) / 2], // 笑 → 开心
+            ['cool', s('mouthPucker')],                                  // 噘/坏笑 → 得意
+            ['hmm', (s('browDownLeft') + s('browDownRight')) / 2],       // 皱眉 → 疑惑
           ];
           scores.sort((a, b) => b[1] - a[1]);
           const [exp, val] = scores[0];
-          if (val > 0.4 && (exp !== lastFace || now - lastFaceAt > 700)) { lastFace = exp; lastFaceAt = now; inputBus.emitGesture(exp); }
-          else if (val <= 0.3) lastFace = '';
+          const pick: Gesture = val > 0.38 ? exp : 'calm'; // 中性 → 平静
+          if (pick !== lastFace || now - lastFaceAt > 700) { lastFace = pick; lastFaceAt = now; inputBus.emitGesture(pick); }
         } else inputBus.setPresence(false);
       }
     };

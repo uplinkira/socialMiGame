@@ -85,7 +85,7 @@ export function FaceMatchScreen() {
         </View>
         {/* recognized feedback (what the camera reads) */}
         <View style={{ position: 'absolute', bottom: 22, left: 0, right: 0, alignItems: 'center', gap: 6 }}>
-          {last ? <CatScreen width={120} mood={EXPR_MOOD[last]} /> : null}
+          {last ? <CatScreen width={120} mood={last} /> : null}
           <PixelText bold color={last ? (last === target ? palette.green : palette.gold) : palette.muted} size={22}>
             {last ? `识别到：${EXPR_CN[last]}${last === target ? ' · 像！' : ''}` : '对着摄像头做表情'}
           </PixelText>

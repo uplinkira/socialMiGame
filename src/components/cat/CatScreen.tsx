@@ -14,6 +14,22 @@ const IMAGES = {
   hmm: require('../../../assets/emoji/zhaoqimi-hmm.jpg'),
 };
 
+// warm the browser cache at startup so faces show instantly on every screen.
+// resolveAssetSource doesn't exist on react-native-web, so feature-detect & guard.
+export function preloadCatImages() {
+  try {
+    const resolve = (Image as any).resolveAssetSource as undefined | ((s: any) => { uri?: string });
+    Object.values(IMAGES).forEach((src: any) => {
+      const uri = typeof src === 'string' ? src
+        : typeof resolve === 'function' ? resolve(src)?.uri
+          : (src && typeof src === 'object' ? src.uri : undefined);
+      if (typeof uri === 'string' && typeof Image.prefetch === 'function') Image.prefetch(uri).catch(() => {});
+    });
+  } catch {
+    // best-effort only; images still load on demand
+  }
+}
+
 // map the 6 logical moods onto the 4 real expressions
 const MOOD_IMG: Record<Mood, keyof typeof IMAGES> = {
   calm: 'calm',
